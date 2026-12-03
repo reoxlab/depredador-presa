@@ -332,10 +332,12 @@ def medir_periodo(t, xs):
         Un array con los periodos medidos (uno menos que el numero de
         maximos detectados). Vacio si se detectan menos de dos maximos.
     """
+    if len(t) < 3 or len(xs) < 3:
+        return np.array([], dtype=np.float64)
     dt = t[1] - t[0]
     tiempos_max = []
     for i in range(1, len(xs) - 1):
-        if xs[i] > xs[i - 1] and xs[i] >= xs[i + 1]:
+        if xs[i] > xs[i - 1] and xs[i] > xs[i + 1]:
             # Vertice de la parabola por (i-1, i, i+1): desplazamiento
             # en muestras desde i, entre -0.5 y 0.5.
             denominador = xs[i - 1] - 2.0 * xs[i] + xs[i + 1]

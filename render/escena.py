@@ -15,7 +15,14 @@ from __future__ import annotations
 import numpy as np
 from manim import *
 
-from depredador_presa.core import ESCENARIOS, CONDICION_INICIAL, integrar
+from depredador_presa.core import (
+    CONDICION_INICIAL,
+    ESCENARIOS,
+    TIEMPO_FINAL,
+    equilibrio,
+    integrar,
+    medir_periodo,
+)
 
 config.pixel_width = 1080
 config.pixel_height = 1920
@@ -28,9 +35,8 @@ config.frame_width = 4.5
 
 #: Duracion de la animacion de trazado de cada escenario, en segundos.
 DURACION_ESCENARIO = 13.0
-#: Tiempo simulado por escenario, en unidades de tiempo.
-TIEMPO_FINAL = 60.0
 #: Paso de integracion para el video (mas grueso que el canonico).
+#: TIEMPO_FINAL se importa de depredador_presa.core (60.0).
 DT_VIDEO = 0.01
 #: Cada cuantos puntos de la trayectoria se dibuja un vertice.
 DIEZMADO = 4
@@ -55,17 +61,16 @@ def curva_desde_puntos(ejes, xs, ys):
     return VMobject().set_points_as_corners(puntos)
 
 
-def etiqueta_escenario(nombre, etiqueta):
+def etiqueta_escenario(nombre):
     """Construye el titulo de un escenario con sus parametros.
 
     Parametros:
         nombre: clave del escenario en ESCENARIOS.
-        etiqueta: texto descriptivo del escenario.
 
     Devuelve:
         Un VGroup con el nombre del escenario y sus parametros en MathTex.
     """
-    params, _ = ESCENARIOS[nombre]
+    params, etiqueta = ESCENARIOS[nombre]
     titulo = Text(etiqueta, font_size=20, weight=BOLD)
     valores = MathTex(
         rf"\alpha={params.alfa},\ \beta={params.beta},\ "
@@ -80,6 +85,11 @@ class DepredadorPresa(Scene):
     """Escena principal: ecuaciones, tres escenarios y cierre."""
 
     def construct(self):
+        """Construye la escena completa: portada, tres escenarios y cierre.
+
+        Devuelve:
+            None (anima la escena).
+        """
         # ---- Portada: titulo y ecuaciones.
         titulo = Text("Conejos y zorros", font_size=24, weight=BOLD)
         subtitulo = Text(
@@ -88,10 +98,13 @@ class DepredadorPresa(Scene):
         )
         ec1 = MathTex(r"\frac{dx}{dt} = \alpha x - \beta x y", font_size=26)
         ec2 = MathTex(r"\frac{dy}{dt} = \delta x y - \gamma y", font_size=26)
-        leyenda = Text(
-            "x = conejos (presas)      y = zorros (depredadores)",
-            font_size=16,
+        # En una sola linea se salia del marco 9:16 (x en [-2.56, 2.56]);
+        # en dos lineas entra con margen dentro de [-2.1, 2.1].
+        leyenda = VGroup(
+            Text("x = conejos (presas)", font_size=16),
+            Text("y = zorros (depredadores)", font_size=16),
         )
+        leyenda.arrange(DOWN, buff=0.15, aligned_edge=LEFT)
         titulo.to_edge(UP, buff=0.6)
         subtitulo.next_to(titulo, DOWN, buff=0.35)
         ec1.next_to(subtitulo, DOWN, buff=0.8)
@@ -115,17 +128,21 @@ class DepredadorPresa(Scene):
         ecs.next_to(titulo_fijo, DOWN, buff=0.15)
         self.play(FadeIn(titulo_fijo), FadeIn(ecs), run_time=0.7)
 
+        resultados = {}
         for nombre, (params, etiqueta) in ESCENARIOS.items():
-            self._escenario(nombre, params, etiqueta, titulo_fijo, ecs)
+            resultados[nombre] = self._escenario(nombre, params, etiqueta, titulo_fijo, ecs)
 
-        # ---- Cierre: periodos medidos de los tres escenarios.
+        # ---- Cierre: periodos y equilibrios medidos (no fijos en texto).
         self.play(FadeOut(titulo_fijo), FadeOut(ecs), run_time=0.6)
         cierre_titulo = Text("Tres ciclos, tres periodos", font_size=24, weight=BOLD)
         cierre_titulo.to_edge(UP, buff=0.6)
+        t_base, x_base, y_base = resultados["base"]
+        t_beta, _, y_beta = resultados["beta_alta"]
+        t_gamma, x_gamma, _ = resultados["gamma_alta"]
         lineas = VGroup(
-            Text("Base: T = 10.79 (x* = 4.0, y* = 2.75)", font_size=15),
-            Text("Beta x2: T = 14.34 (y* = 1.38)", font_size=15),
-            Text("Gamma alta: T = 6.22 (x* = 10.0)", font_size=15),
+            Text(f"Base: T = {t_base:.2f} (x* = {x_base:.1f}, y* = {y_base:.2f})", font_size=15),
+            Text(f"Beta x2: T = {t_beta:.2f} (y* = {y_beta:.2f})", font_size=15),
+            Text(f"Gamma alta: T = {t_gamma:.2f} (x* = {x_gamma:.1f})", font_size=15),
             Text("Mas depredacion: ciclos mas largos.", font_size=15),
             Text("Mas mortalidad: ciclos mas rapidos.", font_size=15),
         )
@@ -146,7 +163,8 @@ class DepredadorPresa(Scene):
             ecs: ecuaciones pequenas que permanecen visibles arriba.
 
         Devuelve:
-            None (anima la escena).
+            Una tupla (periodo, x*, y*) con el periodo medido de la
+            orbita y el equilibrio del escenario.
         """
         x0, y0 = CONDICION_INICIAL
         t, xs, ys = integrar(x0, y0, TIEMPO_FINAL, DT_VIDEO, params)
@@ -158,15 +176,15 @@ class DepredadorPresa(Scene):
         y_max_ts = float(np.ceil(max(xs.max(), ys.max()) / 5.0) * 5.0)
         x_max_fase = float(np.ceil(xs.max() / 5.0) * 5.0)
         y_max_fase = float(np.ceil(ys.max() / 2.0) * 2.0)
-        x_est, y_est = params.gamma / params.delta, params.alfa / params.beta
+        x_est, y_est = equilibrio(params)
 
-        cabecera = etiqueta_escenario(nombre, etiqueta)
+        cabecera = etiqueta_escenario(nombre)
         cabecera.next_to(ecs, DOWN, buff=0.25)
 
         ejes_ts = Axes(
             x_range=[0, TIEMPO_FINAL, 10],
             y_range=[0, y_max_ts, 5.0],
-            x_length=3.7,
+            x_length=3.5,
             y_length=1.8,
             axis_config={"font_size": 12},
             x_axis_config={"include_numbers": True},
@@ -184,14 +202,16 @@ class DepredadorPresa(Scene):
         ejes_fase = Axes(
             x_range=[0, x_max_fase, 5.0],
             y_range=[0, y_max_fase, 2.0],
-            x_length=3.7,
+            x_length=3.5,
             y_length=2.0,
             axis_config={"font_size": 12},
             x_axis_config={"include_numbers": True},
             y_axis_config={"include_numbers": True},
             tips=False,
         )
-        ejes_fase.move_to([0.15, -2.0, 0])
+        # 0.2 mas abajo que antes: la etiqueta de fase ya no invade
+        # el borde superior de estos ejes.
+        ejes_fase.move_to([0.15, -2.2, 0])
         etiqueta_fase = Text("Retrato de fase: la orbita es cerrada", font_size=14)
         etiqueta_fase.next_to(leyenda_ts, DOWN, buff=0.3)
         etiqueta_fase.shift(RIGHT * 0.35)
@@ -199,8 +219,11 @@ class DepredadorPresa(Scene):
         etiqueta_x.next_to(ejes_fase, DOWN, buff=0.12)
         punto_eq = Dot(ejes_fase.c2p(x_est, y_est), color=YELLOW, radius=0.07)
         texto_eq = Text(f"equilibrio ({x_est:.2f}, {y_est:.2f})", font_size=13)
-        # A la derecha del punto: arriba chocaba con el eje y y su numero.
-        texto_eq.next_to(punto_eq, RIGHT, buff=0.15)
+        # A la derecha del punto, salvo que el equilibrio caiga en la
+        # mitad derecha del retrato (gamma_alta): ahi va a la izquierda
+        # para no salirse del marco 9:16.
+        lado_eq = LEFT if x_est >= x_max_fase / 2.0 else RIGHT
+        texto_eq.next_to(punto_eq, lado_eq, buff=0.15)
 
         curva_x = curva_desde_puntos(ejes_ts, t_d, xs_d)
         curva_x.set_color(COLOR_PRESA)
@@ -213,14 +236,24 @@ class DepredadorPresa(Scene):
         seguimiento = ValueTracker(0.0)
 
         def indice_actual():
-            """Devuelve el indice de la trayectoria segun el avance."""
+            """Devuelve el indice de la trayectoria segun el avance.
+
+            Devuelve:
+                El indice entero en t_d/xs_d/ys_d que corresponde al
+                valor actual de seguimiento (0..1).
+            """
             return min(
                 int(seguimiento.get_value() * (len(t_d) - 1)),
                 len(t_d) - 1,
             )
 
         def contador():
-            """Construye el texto del contador con los valores actuales."""
+            """Construye el texto del contador con los valores actuales.
+
+            Devuelve:
+                Un Text con t, conejos y zorros del indice actual,
+                anclado abajo del marco.
+            """
             i = indice_actual()
             return Text(
                 f"t = {t_d[i]:.1f}    conejos = {xs_d[i]:.1f}    "
@@ -229,23 +262,26 @@ class DepredadorPresa(Scene):
             ).to_edge(DOWN, buff=0.15)
 
         texto_contador = always_redraw(contador)
+        # Los puntos se colocan por indice temporal (indice_actual),
+        # no por longitud de arco: asi coinciden con el contador y
+        # con la punta de Create en todo instante.
         punto_x = always_redraw(
             lambda: Dot(
-                curva_x.point_from_proportion(seguimiento.get_value()),
+                ejes_ts.c2p(t_d[indice_actual()], xs_d[indice_actual()]),
                 color=COLOR_PRESA,
                 radius=0.08,
             )
         )
         punto_y = always_redraw(
             lambda: Dot(
-                curva_y.point_from_proportion(seguimiento.get_value()),
+                ejes_ts.c2p(t_d[indice_actual()], ys_d[indice_actual()]),
                 color=COLOR_DEPREDADOR,
                 radius=0.08,
             )
         )
         punto_fase = always_redraw(
             lambda: Dot(
-                orbita.point_from_proportion(seguimiento.get_value()),
+                ejes_fase.c2p(xs_d[indice_actual()], ys_d[indice_actual()]),
                 color=BLUE,
                 radius=0.08,
             )
@@ -265,10 +301,13 @@ class DepredadorPresa(Scene):
         self.add(texto_contador, punto_x, punto_y, punto_fase)
         self.play(
             AnimationGroup(
-                Create(curva_x),
-                Create(curva_y),
-                Create(orbita),
-                seguimiento.animate.set_value(1.0),
+                # rate_func lineal tambien en las hijas: el linear del
+                # grupo exterior no las sobreescribe (quedaban en smooth
+                # y el seguimiento iba por detras del avance real).
+                Create(curva_x, rate_func=linear),
+                Create(curva_y, rate_func=linear),
+                Create(orbita, rate_func=linear),
+                seguimiento.animate(rate_func=linear).set_value(1.0),
                 lag_ratio=0,
             ),
             run_time=DURACION_ESCENARIO,
@@ -293,3 +332,7 @@ class DepredadorPresa(Scene):
             FadeOut(punto_fase),
             run_time=0.6,
         )
+        # Periodo medido de la orbita y equilibrio, para el cierre.
+        periodos = medir_periodo(t, xs)
+        periodo = float(periodos[0]) if len(periodos) else float("nan")
+        return periodo, x_est, y_est

@@ -15,6 +15,7 @@ from depredador_presa.core import (
     medir_periodo,
     periodo_lineal,
     rk4_paso,
+    rk4_paso_nb,
 )
 
 __all__ = [
@@ -32,4 +33,5 @@ __all__ = [
     "medir_periodo",
     "periodo_lineal",
     "rk4_paso",
+    "rk4_paso_nb",
 ]
