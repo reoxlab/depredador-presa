@@ -4,6 +4,11 @@ Conejos y zorros: el modelo clásico de Lotka-Volterra (1925–1926), con las
 poblaciones x(t) e y(t) animadas en el tiempo y la órbita del retrato de
 fase dibujándose a la vez. Vídeo vertical 9:16 hecho con Manim.
 
+La v0.2.0 explica el algoritmo: un bloque dedicado muestra el primer paso
+RK4 en vivo desde (10, 5) y el contraste Euler vs RK4, y cada escenario
+termina con sus datos medidos (en el base, los marcadores de desfase
+entre los picos de conejos y zorros).
+
 ## El modelo
 
 $$\frac{dx}{dt} = \alpha x - \beta x y, \qquad \frac{dy}{dt} = \delta x y - \gamma y$$
@@ -56,9 +61,26 @@ la dinámica se vuelva numéricamente delicada.
   redondeo).
 - **Paridad Numba:** la versión `@njit` reproduce **bit a bit** los
   arrays completos (t, x, y) de la versión de referencia.
-- **Tests:** 8 passed (`pytest tests/`).
+- **Tests:** 13 passed (`pytest tests/`): los 8 de v0.1.0 más 5 nuevos
+  (Euler deriva mucho más que RK4, paso único de Euler, desfase base y
+  gamma_alta, y error sin máximos locales).
 
 Detalle y tablas en `docs/verificacion.md`.
+
+## Verificado (v0.2.0, Magi)
+
+- **Primer paso RK4** desde (10, 5), dt = 0.01: k1 = (−9.00, +3.00),
+  k2 = (−9.02, +2.99), k3 = (−9.02, +2.99), k4 = (−9.04, +2.97);
+  promedio (−9.02, +2.99); (x1, y1) = (9.91, 5.03). Todo calculado en
+  vivo por el núcleo, no fijado en el texto.
+- **Euler vs RK4** (T = 60, dt = 0.01, deriva máxima de V): Euler 0.13,
+  RK4 4.9e-10. Con una sola pendiente la órbita se abre; con cuatro se
+  cierra.
+- **Desfase base:** primer máximo de conejos en t = 10.08 (13.68);
+  siguiente máximo de zorros en t = 11.55 (6.16); desfase 1.47 u.t.
+- **Vídeo:** 1080×1920, 30 fps, 64.8 s; frames verificados (portada,
+  bloque RK4, marcadores de desfase, pies de escenario, cierre;
+  contadores sincronizados con los puntos).
 
 ## Escenarios del vídeo
 
@@ -74,21 +96,34 @@ Detalle y tablas en `docs/verificacion.md`.
 # Núcleo y tests (venv autodromo: numpy, numba, matplotlib)
 PYTHONPATH=src /home/rixuko/venvs/autodromo/bin/python -m pytest tests/ -q
 
-# Vídeo 9:16 (1080x1920, Manim 0.22.1, ~55 s)
+# Vídeo 9:16 v0.1.0 (1080x1920, Manim 0.22.1, ~57 s)
 PYTHONPATH=src /home/rixuko/venvs/autodromo/bin/python -m manim render -qh --format=mp4 render/escena.py DepredadorPresa
 cp media/videos/escena/1920p30/DepredadorPresa.mp4 depredador-presa-9x16.mp4
+
+# Vídeo 9:16 v0.2.0 (1080x1920, Manim 0.22.1, 64.8 s)
+PYTHONPATH=src /home/rixuko/venvs/autodromo/bin/python -m manim render -qh --format=mp4 render/escena_v020.py DepredadorPresaV020
+cp media/videos/escena_v020/1920p30/DepredadorPresaV020.mp4 depredador-presa-v020-9x16.mp4
 ```
 
-Vídeo final: `depredador-presa-9x16.mp4` (en la raíz del repo).
+Vídeo final v0.1.0: `depredador-presa-9x16.mp4` (en la raíz del repo).
+Vídeo final v0.2.0: `depredador-presa-v020.mp4` (copia en
+`~/workspace/reoxlab/`; el render queda en
+`media/videos/escena_v020/1920p30/DepredadorPresaV020.mp4`).
 
 ## Estructura
 
 - `src/depredador_presa/core.py` — solo el modelo: parámetros,
   derivadas, equilibrio, cantidad conservada, RK4 (NumPy + Numba) y
-  medida del periodo. Sin nada de visualización.
-- `render/escena.py` — escena Manim vertical 9:16.
+  medida del periodo. Sin nada de visualización. En v0.2.0, además:
+  `integrar_euler` (comparación de integradores) y `picos_desfase`
+  (primer máximo de presas y siguiente de depredadores).
+- `render/escena.py` — escena Manim vertical 9:16 (v0.1.0, intacta).
+- `render/escena_v020.py` — escena Manim vertical 9:16 (v0.2.0):
+  portada con apuesta, bloque RK4 en vivo, los tres escenarios con la
+  misma geometría de ejes de la v0.1.0 y cierre con los tres periodos.
 - `tests/test_core.py` — equilibrio, periodo, conservación de V,
-  convergencia de RK4, paridad Numba, órbitas cerradas.
+  convergencia de RK4, paridad Numba, órbitas cerradas; en v0.2.0,
+  además: Euler vs RK4 y desfase de picos.
 - `docs/verificacion.md` — métricas medidas.
 
 Toda función está comentada en español (docstring: qué hace,

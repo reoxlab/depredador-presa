@@ -95,3 +95,39 @@ vuelve extrema: los conejos llegan a 29.07 y se desploman hasta
 0.02 (casi extinción) y el periodo se alarga a 14.34. Con γ = 1.0
 el equilibrio de conejos sube a 10.0 (igual que x0), los zorros
 nunca superan su valor inicial de 5.0 y el ciclo se acelera a 6.22.
+
+## v0.2.0: Euler vs RK4 y desfase de picos (Magi)
+
+Primer paso RK4 desde (10, 5), dt = 0.01 (calculado con `derivadas`):
+
+| Etapa | kx | ky |
+|---|---|---|
+| k1 | −9.000 | +3.000 |
+| k2 | −9.019 | +2.986 |
+| k3 | −9.019 | +2.986 |
+| k4 | −9.037 | +2.973 |
+| Promedio (1-2-2-1) | −9.019 | +2.986 |
+| (x1, y1) | 9.910 | 5.030 |
+
+Mecanismo: δxy = 5.0 (nacen 5 zorros) frente a γy = 2.0 (mueren 2).
+
+Deriva máxima de V en 60 u.t. con dt = 0.01: Euler 0.1316, RK4
+4.935e-10 (cociente > 1e5). Euler usa una sola pendiente por paso y
+la órbita se abre; RK4 promedia cuatro y la órbita se cierra.
+
+Desfase (primer máximo de x y siguiente máximo de y, dt = 0.01):
+
+| Escenario | t máx x | x máx | t máx y | y máx | Desfase |
+|---|---|---|---|---|---|
+| Base | 10.08 | 13.68 | 11.55 | 6.16 | 1.47 |
+| Mortalidad alta (γ = 1.0) | 5.09 | 18.66 | 6.22 | 5.00 | 1.13 |
+
+El desfase es positivo en ambos casos: primero hay comida (pico de
+conejos) y luego hay zorros.
+
+Vídeo v0.2.0: 1080×1920, 30 fps, 64.8 s, md5
+a890219a9db156856e51da0885d1ce3a. Frames verificados visualmente:
+portada, bloque RK4 completo, marcadores de desfase del escenario
+base, pies de los tres escenarios, cierre con los tres periodos
+(10.79 / 14.34 / 6.22); contadores sincronizados con los puntos en
+los tres escenarios.

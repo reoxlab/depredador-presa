@@ -347,3 +347,88 @@ def medir_periodo(t, xs):
                 desplazamiento = 0.5 * (xs[i - 1] - xs[i + 1]) / denominador
             tiempos_max.append(t[i] + desplazamiento * dt)
     return np.diff(np.array(tiempos_max))
+
+
+def integrar_euler(x0, y0, tiempo_final, dt, params):
+    """Integra el modelo con el metodo de Euler explicito (un pendiente).
+
+    Version de referencia en Python + NumPy (escalares), espejo de
+    ``integrar`` pero con un solo calculo de derivadas por paso:
+    x <- x + dt * dx/dt. Determinista: mismas entradas, misma salida.
+
+    Solo existe para comparar integradores: con el mismo dt, Euler
+    acumula un error de orden dt por paso y la cantidad conservada V
+    deriva mucho mas que con RK4 (en 60 u.t. con dt = 0.01, V se va
+    ~0.13 con Euler frente a ~5e-10 con RK4). Es el contraste que
+    muestra el video v0.2.0.
+
+    Parametros:
+        x0: poblacion inicial de presas.
+        y0: poblacion inicial de depredadores.
+        tiempo_final: tiempo final de la simulacion, en unidades de tiempo.
+        dt: paso de integracion, en unidades de tiempo.
+        params: parametros del modelo (Parametros).
+
+    Devuelve:
+        Una tupla (t, xs, ys) con tres arrays de NumPy de longitud
+        n_pasos + 1: los tiempos, las presas y los depredadores.
+    """
+    n_pasos = int(round(tiempo_final / dt))
+    t = np.linspace(0.0, n_pasos * dt, n_pasos + 1)
+    xs = np.empty(n_pasos + 1, dtype=np.float64)
+    ys = np.empty(n_pasos + 1, dtype=np.float64)
+    xs[0] = x0
+    ys[0] = y0
+    x, y = float(x0), float(y0)
+    for i in range(n_pasos):
+        dx_dt, dy_dt = derivadas(x, y, params)
+        x = x + dt * dx_dt
+        y = y + dt * dy_dt
+        xs[i + 1] = x
+        ys[i + 1] = y
+    return t, xs, ys
+
+
+def picos_desfase(t, xs, ys):
+    """Devuelve el primer maximo de presas y el siguiente de depredadores.
+
+    Busca los maximos locales (muestra estrictamente mayor que sus dos
+    vecinas) de ambas series y devuelve el primer maximo de x y el
+    primer maximo de y posterior a el. El desfase es la diferencia de
+    sus tiempos: cuanto tarda el pico de depredadores en llegar tras
+    el pico de presas. Los tiempos y valores son los de la rejilla de
+    muestreo (sin refinar): con dt = 0.01 la resolucion es 0.01 u.t.,
+    suficiente para el video.
+
+    Parametros:
+        t: array de tiempos de la simulacion.
+        xs: array de la poblacion de presas en esos tiempos.
+        ys: array de la poblacion de depredadores en esos tiempos.
+
+    Devuelve:
+        Una tupla (t_max_x, x_max, t_max_y, y_max, desfase) con los
+        tiempos y valores de ambos picos y su diferencia, en unidades
+        de tiempo (desfase) y de poblacion (valores).
+
+    Lanza:
+        ValueError: si no hay un maximo de x o no hay un maximo de y
+            posterior a el en las series dadas.
+    """
+    maximos_x = [
+        (float(t[i]), float(xs[i]))
+        for i in range(1, len(xs) - 1)
+        if xs[i] > xs[i - 1] and xs[i] > xs[i + 1]
+    ]
+    maximos_y = [
+        (float(t[i]), float(ys[i]))
+        for i in range(1, len(ys) - 1)
+        if ys[i] > ys[i - 1] and ys[i] > ys[i + 1]
+    ]
+    if not maximos_x:
+        raise ValueError("no se detecto ningun maximo de presas")
+    t_max_x, x_max = maximos_x[0]
+    siguientes_y = [(tt, vv) for tt, vv in maximos_y if tt > t_max_x]
+    if not siguientes_y:
+        raise ValueError("no se detecto ningun maximo de depredadores tras el de presas")
+    t_max_y, y_max = siguientes_y[0]
+    return t_max_x, x_max, t_max_y, y_max, t_max_y - t_max_x

@@ -11,9 +11,11 @@ from depredador_presa.core import (
     derivadas,
     equilibrio,
     integrar,
+    integrar_euler,
     integrar_nb,
     medir_periodo,
     periodo_lineal,
+    picos_desfase,
     rk4_paso,
 )
 
@@ -151,3 +153,86 @@ def test_orbitas_cerradas_retrato_fase():
     _, xs1, ys1 = integrar(x0, y0, periodo, periodo / n_pasos, PARAMETROS_BASE)
     assert abs(xs1[-1] - x0) < 1e-6
     assert abs(ys1[-1] - y0) < 1e-6
+
+
+def test_euler_deriva_mucho_mas_que_rk4():
+    """Euler (1 pendiente) deriva V ~0.13 en 60 u.t.; RK4, ~5e-10.
+
+    Con dt = 0.01, la deriva maxima de V con Euler es del orden de
+    0.13, mientras que con RK4 es menor que 1e-9: es el contraste que
+    justifica usar 4 pendientes en el video v0.2.0.
+    """
+    x0, y0 = CONDICION_INICIAL
+    _, xs_e, ys_e = integrar_euler(x0, y0, 60.0, 0.01, PARAMETROS_BASE)
+    v_euler = cantidad_conservada(xs_e, ys_e, PARAMETROS_BASE)
+    deriva_euler = float(np.max(np.abs(v_euler - v_euler[0])))
+    assert deriva_euler == pytest.approx(0.13, abs=0.01)
+    _, xs_r, ys_r = integrar(x0, y0, 60.0, 0.01, PARAMETROS_BASE)
+    v_rk4 = cantidad_conservada(xs_r, ys_r, PARAMETROS_BASE)
+    deriva_rk4 = float(np.max(np.abs(v_rk4 - v_rk4[0])))
+    assert deriva_rk4 < 1e-9
+    assert deriva_euler > 1e5 * deriva_rk4
+
+
+def test_euler_paso_unico_coincide_con_formula():
+    """Un paso de Euler es x + dt*dx/dt, sin promediar pendientes.
+
+    Con dt = 0.01 desde (10, 5), las derivadas son (-9, 3), asi que
+    el estado tras un paso es (9.91, 5.03): coincide con RK4 a 2
+    decimales en el primer paso, pero el error se acumula despues.
+    """
+    _, xs, ys = integrar_euler(10.0, 5.0, 0.01, 0.01, PARAMETROS_BASE)
+    assert xs[1] == pytest.approx(9.91)
+    assert ys[1] == pytest.approx(5.03)
+
+
+def test_picos_desfase_escenario_base():
+    """El pico de zorros llega 1.47 u.t. tras el pico de conejos.
+
+    En el escenario base (dt = 0.01, T = 60): primer maximo de x en
+    t = 10.08 con 13.68 conejos; siguiente maximo de y en t = 11.55
+    con 6.16 zorros; desfase 1.47 u.t. Son los marcadores del video
+    v0.2.0.
+    """
+    x0, y0 = CONDICION_INICIAL
+    t, xs, ys = integrar(x0, y0, 60.0, 0.01, PARAMETROS_BASE)
+    t_mx, x_max, t_my, y_max, desfase = picos_desfase(t, xs, ys)
+    assert t_mx == pytest.approx(10.08, abs=0.01)
+    assert x_max == pytest.approx(13.68, abs=0.01)
+    assert t_my == pytest.approx(11.55, abs=0.01)
+    assert y_max == pytest.approx(6.16, abs=0.01)
+    assert desfase == pytest.approx(1.47, abs=0.02)
+
+
+def test_picos_desfase_gamma_alta():
+    """El desfase tambien es positivo con mortalidad alta.
+
+    Con gamma = 1.0 el primer maximo de x esta en t = 5.09 (18.66
+    conejos) y el siguiente maximo de y en t = 6.22 (5.00 zorros):
+    el desfase (~1.13 u.t.) sigue siendo positivo, como exige el
+    mecanismo (primero hay comida, luego hay zorros).
+    """
+    from depredador_presa.core import ESCENARIOS
+
+    params, _ = ESCENARIOS["gamma_alta"]
+    x0, y0 = CONDICION_INICIAL
+    t, xs, ys = integrar(x0, y0, 60.0, 0.01, params)
+    t_mx, x_max, t_my, y_max, desfase = picos_desfase(t, xs, ys)
+    assert t_mx == pytest.approx(5.09, abs=0.01)
+    assert x_max == pytest.approx(18.66, abs=0.01)
+    assert t_my == pytest.approx(6.22, abs=0.01)
+    assert y_max == pytest.approx(5.00, abs=0.01)
+    assert desfase > 0.0
+
+
+def test_picos_desfase_sin_maximos_lanza_error():
+    """Sin maximos locales, picos_desfase avisa con ValueError.
+
+    Con series constantes no hay ningun maximo local: la funcion debe
+    fallar de forma explicita en vez de devolver numeros sin sentido.
+    """
+    t = np.linspace(0.0, 10.0, 101)
+    xs = np.full(101, 5.0)
+    ys = np.full(101, 5.0)
+    with pytest.raises(ValueError):
+        picos_desfase(t, xs, ys)

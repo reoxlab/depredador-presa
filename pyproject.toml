@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "depredador-presa"
-version = "0.1.0"
+version = "0.2.0"
 description = "Depredador-presa (Lotka-Volterra): modelo, integrador RK4 y video vertical 9:16 con Manim (Reox Lab)"
 readme = "README.md"
 license = { text = "MIT" }
