@@ -61,9 +61,9 @@ la dinámica se vuelva numéricamente delicada.
   redondeo).
 - **Paridad Numba:** la versión `@njit` reproduce **bit a bit** los
   arrays completos (t, x, y) de la versión de referencia.
-- **Tests:** 13 passed (`pytest tests/`): los 8 de v0.1.0 más 5 nuevos
+- **Tests:** 14 passed (`pytest tests/`): los 8 de v0.1.0 más 6 nuevos
   (Euler deriva mucho más que RK4, paso único de Euler, desfase base y
-  gamma_alta, y error sin máximos locales).
+  gamma_alta, error sin máximos locales, y primer paso RK4 en vivo).
 
 Detalle y tablas en `docs/verificacion.md`.
 
@@ -102,7 +102,7 @@ cp media/videos/escena/1920p30/DepredadorPresa.mp4 depredador-presa-9x16.mp4
 
 # Vídeo 9:16 v0.2.0 (1080x1920, Manim 0.22.1, 64.8 s)
 PYTHONPATH=src /home/rixuko/venvs/autodromo/bin/python -m manim render -qh --format=mp4 render/escena_v020.py DepredadorPresaV020
-cp media/videos/escena_v020/1920p30/DepredadorPresaV020.mp4 depredador-presa-v020-9x16.mp4
+cp media/videos/escena_v020/1920p30/DepredadorPresaV020.mp4 depredador-presa-v020.mp4
 ```
 
 Vídeo final v0.1.0: `depredador-presa-9x16.mp4` (en la raíz del repo).

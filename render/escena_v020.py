@@ -367,12 +367,24 @@ class DepredadorPresaV020(Scene):
             font_size=18,
         )
         promedio.next_to(rejilla_k, DOWN, buff=0.2)
+        # Mecanismo calculado en vivo (nada fijado a mano): las
+        # derivadas en (x0, y0) y sus dos terminos, nacen delta*x0*y0
+        # zorros por conversion y mueren gamma*y0 por mortalidad.
+        # El signo usa el menos tipografico (−) para que el texto en
+        # pantalla sea identico al de antes.
+        from depredador_presa.core import PARAMETROS_BASE
+
+        dx0, dy0 = derivadas(x0, y0, PARAMETROS_BASE)
+        nacen = PARAMETROS_BASE.delta * x0 * y0
+        mueren = PARAMETROS_BASE.gamma * y0
+        signo_dx = "\u2212" if dx0 < 0 else "+"
+        signo_dy = "\u2212" if dy0 < 0 else "+"
         mecanismo = VGroup(
             Text(f"Con {x0:.0f} conejos y {y0:.0f} zorros:", font_size=16),
-            Text("los conejos caen (dx/dt = −9),", font_size=16),
-            Text("los zorros crecen (dy/dt = +3):", font_size=16),
-            Text("nacen 5 zorros (δxy = 5),", font_size=16),
-            Text("solo mueren 2 (γy = 2).", font_size=16),
+            Text(f"los conejos caen (dx/dt = {signo_dx}{abs(dx0):.0f}),", font_size=16),
+            Text(f"los zorros crecen (dy/dt = {signo_dy}{abs(dy0):.0f}):", font_size=16),
+            Text(f"nacen {nacen:.0f} zorros (δxy = {nacen:.0f}),", font_size=16),
+            Text(f"solo mueren {mueren:.0f} (γy = {mueren:.0f}).", font_size=16),
         )
         mecanismo.arrange(DOWN, buff=0.12, aligned_edge=LEFT)
         mecanismo.next_to(promedio, DOWN, buff=0.3)
@@ -470,21 +482,22 @@ class DepredadorPresaV020(Scene):
             y_axis_config={"include_numbers": True},
             tips=False,
         )
-        # 0.2 mas abajo que antes: la etiqueta de fase ya no invade
-        # el borde superior de estos ejes.
         ejes_fase.move_to([0.15, -2.2, 0])
         etiqueta_fase = Text("Retrato de fase: la orbita es cerrada", font_size=14)
         etiqueta_fase.next_to(leyenda_ts, DOWN, buff=0.3)
         etiqueta_fase.shift(RIGHT * 0.35)
-        etiqueta_x = Text("conejos x", font_size=14)
-        etiqueta_x.next_to(ejes_fase, DOWN, buff=0.12)
         punto_eq = Dot(ejes_fase.c2p(x_est, y_est), color=YELLOW, radius=0.07)
-        texto_eq = Text(f"equilibrio ({x_est:.2f}, {y_est:.2f})", font_size=13)
         # A la derecha del punto, salvo que el equilibrio caiga en la
-        # mitad derecha del retrato (gamma_alta): ahi va a la izquierda
-        # para no salirse del marco 9:16.
-        lado_eq = LEFT if x_est >= x_max_fase / 2.0 else RIGHT
-        texto_eq.next_to(punto_eq, lado_eq, buff=0.15)
+        # mitad derecha del retrato (gamma_alta): ahi la etiqueta a la
+        # izquierda se sale del retrato y la orbita la atraviesa; va
+        # encima del punto, acortada a las coordenadas (dentro del
+        # hueco de la orbita: rama superior a 0.81 u. por encima).
+        if x_est >= x_max_fase / 2.0:
+            texto_eq = Text(f"({x_est:.2f}, {y_est:.2f})", font_size=13)
+            texto_eq.next_to(punto_eq, UP, buff=0.15)
+        else:
+            texto_eq = Text(f"equilibrio ({x_est:.2f}, {y_est:.2f})", font_size=13)
+            texto_eq.next_to(punto_eq, RIGHT, buff=0.15)
 
         curva_x = curva_desde_puntos(ejes_ts, t_d, xs_d)
         curva_x.set_color(COLOR_PRESA)
@@ -554,7 +567,6 @@ class DepredadorPresaV020(Scene):
             FadeIn(leyenda_ts),
             Create(ejes_fase),
             FadeIn(etiqueta_fase),
-            FadeIn(etiqueta_x),
             FadeIn(punto_eq),
             FadeIn(texto_eq),
             run_time=1.0,
@@ -594,36 +606,49 @@ class DepredadorPresaV020(Scene):
             )
             punto_mx = Dot(ejes_ts.c2p(t_mx, x_max), color=COLOR_PRESA, radius=0.07)
             punto_my = Dot(ejes_ts.c2p(t_my, y_max), color=COLOR_DEPREDADOR, radius=0.07)
-            # Etiquetas cortas junto a los picos, por encima de ellos:
-            # ahi no pasa ninguna curva (la de conejos toca su maximo
-            # en el punto y la de zorros desciende desde el suyo).
-            etiqueta_mx = Text(f"{x_max:.2f}", font_size=13, color=COLOR_PRESA)
+            # Etiquetas junto a los picos, por encima de ellos (ahi no
+            # pasa ninguna curva: la de conejos toca su maximo en el
+            # punto y la de zorros desciende desde el suyo). La de
+            # conejos lleva su instante; la de zorros NO puede: con
+            # "(t = ...)" la atravesaban la linea verde discontinua
+            # (t = 10.08) y los flancos del segundo pico verde, y no
+            # cabe entre ambos (0.47 u. libres para 1.21 u. de texto).
+            # Los dos instantes se recogen en el pie (ver abajo).
+            # Sin el shift a la izquierda en mx: con el, el "13.68"
+            # lo atravesaba el tick del 15.0 del eje Y temporal.
+            etiqueta_mx = Text(
+                f"{x_max:.2f} (t = {t_mx:.2f})", font_size=13, color=COLOR_PRESA
+            )
             etiqueta_mx.next_to(punto_mx, UP, buff=0.05)
-            etiqueta_mx.shift(LEFT * 0.3)
             etiqueta_my = Text(f"{y_max:.2f}", font_size=13, color=COLOR_DEPREDADOR)
             etiqueta_my.next_to(punto_my, UP, buff=0.05)
             etiqueta_my.shift(RIGHT * 0.3)
             extras += [linea_x, linea_y, punto_mx, punto_my, etiqueta_mx, etiqueta_my]
             texto_datos = Text(
-                f"El pico de zorros: {desfase:.2f} u.t. después",
-                font_size=14,
+                f"Zorros tras conejos: {desfase:.2f} u.t. "
+                f"({t_mx:.2f} → {t_my:.2f})",
+                font_size=12,
             )
         elif nombre == "beta_alta":
             texto_datos = Text(
                 f"Conejos de {xs.max():.2f} a {xs.min():.2f} · "
                 f"T = {periodo:.2f}",
-                font_size=14,
+                font_size=12,
             )
         else:
             texto_datos = Text(
                 f"Conejos a {xs.max():.2f} · T = {periodo:.2f}",
-                font_size=14,
+                font_size=12,
             )
-        # Debajo de la etiqueta de fase, centrada en los ejes (no en
-        # la etiqueta, que va desplazada a la derecha): asi no se sale
-        # del marco 9:16.
+        # Debajo de la etiqueta de fase, con el borde izquierdo
+        # anclado a la linea del eje Y de los ejes de fase (respiro
+        # 0.1): centrado, el texto es mas ancho que los ejes y su
+        # primera letra choca con el eje. No vale align_to con
+        # ejes_fase: su caja incluye los numeros del eje Y y dejaria
+        # el texto a la izquierda de la linea, cruzandola.
         texto_datos.next_to(etiqueta_fase, DOWN, buff=0.12)
-        texto_datos.move_to([0.15, texto_datos.get_y(), 0])
+        borde_eje_y = ejes_fase.c2p(0, 0)[0] + 0.1
+        texto_datos.shift(RIGHT * (borde_eje_y - texto_datos.get_left()[0]))
         extras.append(texto_datos)
         self.play(*[FadeIn(e) for e in extras], run_time=1.0)
         self.wait(1.2)
@@ -633,7 +658,6 @@ class DepredadorPresaV020(Scene):
             FadeOut(leyenda_ts),
             FadeOut(ejes_fase),
             FadeOut(etiqueta_fase),
-            FadeOut(etiqueta_x),
             FadeOut(punto_eq),
             FadeOut(texto_eq),
             FadeOut(curva_x),
