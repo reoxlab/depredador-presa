@@ -1,7 +1,7 @@
 # Guion del reel — Depredador-presa v0.2.0: el algoritmo
 
-Vídeo vertical 9:16, Manim, 64.8 s. Formato inspirado en el reel de Rafael
-Espigares (@hieratico.ia) «1 halcón contra 99 palomas» (reglas claras,
+Vídeo vertical 9:16, Manim, 64.8 s.
+«1 halcón contra 99 palomas» (reglas claras,
 apuesta al espectador, simulación real, dato contundente al final), mejorado
 para nuestro caso: aquí se EXPLICA EL ALGORITMO y se ve cómo crece la
 población de depredadores.
@@ -21,7 +21,6 @@ equilibrio (4.00, 2.75); periodo medido base 10.79.
 - Título: «Conejos y zorros».
 - Pregunta en pantalla: «¿Los zorros se comen a TODOS los conejos… o el
   ciclo no se apaga nunca?»
-- «Apuesta antes de verlo: ¿extinción o ciclo sin fin?»
 - Las dos ecuaciones (dx/dt = αx − βxy; dy/dt = δxy − γy) y la leyenda
   (x = conejos, y = zorros).
 
@@ -29,7 +28,6 @@ equilibrio (4.00, 2.75); periodo medido base 10.79.
 
 Momento dedicado (sin gráficas: ecuaciones grandes y legibles).
 
-- «El ordenador no resuelve las ecuaciones: da pasitos de dt = 0.01.»
 - RK4: en cada paso calcula 4 pendientes y las promedia con pesos 1-2-2-1:
   x ← x + dt/6 · (k1 + 2k2 + 2k3 + k4), igual para y.
 - Primer paso desde (10, 5), con los valores calculados por el núcleo:
@@ -60,26 +58,20 @@ fase): trazado de 60 u.t. en 11 s.
 
 Mismo diseño, trazado en 10 s.
 
-- «β = 0.8: cada zorro come el doble.»
-- «Los conejos llegan a 29 y se desploman a 0.02: casi extinción.»
 - Periodo: 14.34 (ciclos más largos).
 
 ## Bloque 4 — Mortalidad alta, γ = 1.0 (0:46–0:59)
 
 Mismo diseño, trazado en 10 s.
 
-- «γ = 1.0: los zorros mueren rápido.»
-- «Los conejos suben a 18.66 y el ciclo se acelera.»
 - Periodo: 6.22 (ciclos más rápidos).
 
 ## Bloque 5 — Cierre: la apuesta resuelta (0:59–1:05)
 
-- «Tres ciclos, tres periodos: 10.79 / 14.34 / 6.22.»
 - «Más depredación: ciclos más largos. Más mortalidad: ciclos más
   rápidos.»
 - Dato contundente: «RK4 conserva V hasta 4.9×10⁻¹⁰ en 60 u.t.: la órbita
   se cierra y el ciclo no se apaga.»
-- «Apuesta resuelta: nadie se extingue.»
 
 ## Números canónicos (no cambian en v0.2.0)
 

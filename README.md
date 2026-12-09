@@ -59,7 +59,7 @@ la dinámica se vuelva numéricamente delicada.
   (0.0025); cocientes 16.2 y 14.3, cerca del 16 = 2⁴ esperado
   (el tercer cociente baja a 5.5 porque el error toca el piso de
   redondeo).
-- **Paridad Numba:** la versión `@njit` reproduce **bit a bit** los
+- **Paridad Numba:** la versión `` reproduce **bit a bit** los
   arrays completos (t, x, y) de la versión de referencia.
 - **Tests:** 14 passed (`pytest tests/`): los 8 de v0.1.0 más 6 nuevos
   (Euler deriva mucho más que RK4, paso único de Euler, desfase base y

@@ -78,7 +78,7 @@ de doble precisión).
 
 ## Paridad Numba
 
-`integrar_nb` (Numba `@njit`, sin fastmath) reproduce **bit a bit**
+`integrar_nb` (Numba ``, sin fastmath) reproduce **bit a bit**
 (`np.array_equal`) los arrays completos de tiempos, presas y
 depredadores de `integrar` (T = 10, dt = 0.001).
 
